@@ -7,7 +7,7 @@ RUN pip install --no-cache-dir -r requirements-api.txt
 RUN mkdir -p models/e5-small-int8 && \
     BASE=https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3 && \
     curl -fL $BASE/onnx/model_qint8_avx512_vnni.onnx -o models/e5-small-int8/model_qint8_avx512_vnni.onnx && \
-    curl -fL $BASE/tokenizer.json -o models/e5-small-int8/tokenizer.json
+    curl -fL $BASE/sentencepiece.bpe.model -o models/e5-small-int8/sentencepiece.bpe.model
 COPY core ./core
 COPY data ./data
 COPY api.py ./

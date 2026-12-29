@@ -1,6 +1,7 @@
 # core/embedder.py
 from __future__ import annotations
 
+import gc
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -10,6 +11,38 @@ import numpy as np
 MODEL_DIR = Path(os.environ.get("E5_MODEL_DIR", Path(__file__).resolve().parent.parent / "models" / "e5-small-int8"))
 ONNX_NAME = os.environ.get("E5_ONNX_FILE", "model_qint8_avx512_vnni.onnx")
 EMBED_DIM = 384
+MAX_LENGTH = 256
+
+
+class _SentencePieceBackend:
+    """Tokenizer gọn nhẹ (~66 MB RSS thay vì ~380 MB của tokenizers JSON 250k Unigram)."""
+
+    def __init__(self, model_path: Path, max_length: int = MAX_LENGTH):
+        import sentencepiece as spm
+
+        self.sp = spm.SentencePieceProcessor(model_file=str(model_path))
+        self.max_length = max_length
+
+    def encode_batch(self, texts: list[str]) -> tuple[np.ndarray, np.ndarray]:
+        seqs: list[list[int]] = []
+        max_len = 0
+        limit = self.max_length - 2
+        for text in texts:
+            raw = self.sp.encode(text, out_type=int)
+            # Fairseq XLM-RoBERTa ID mapping: <unk>:0->3, <s>:1->0, </s>:2->2, >=3 -> id + 1
+            mapped = [3 if i == 0 else (0 if i == 1 else (2 if i == 2 else i + 1)) for i in raw[:limit]]
+            ids = [0] + mapped + [2]
+            seqs.append(ids)
+            if len(ids) > max_len:
+                max_len = len(ids)
+
+        input_ids = np.ones((len(seqs), max_len), dtype=np.int64)  # <pad> = 1
+        attn_mask = np.zeros((len(seqs), max_len), dtype=np.int64)
+        for row, ids in enumerate(seqs):
+            n = len(ids)
+            input_ids[row, :n] = ids
+            attn_mask[row, :n] = 1
+        return input_ids, attn_mask
 
 
 def _mean_pool(last_hidden: np.ndarray, attention_mask: np.ndarray) -> np.ndarray:
@@ -29,27 +62,45 @@ class E5OnnxEmbedder:
 
     def __init__(self, model_dir: Path = MODEL_DIR, onnx_file: str = ONNX_NAME):
         import onnxruntime as ort
-        from tokenizers import Tokenizer
 
         onnx_path = model_dir / onnx_file
+        spm_path = model_dir / "sentencepiece.bpe.model"
         tok_path = model_dir / "tokenizer.json"
-        if not onnx_path.exists() or not tok_path.exists():
+
+        if not onnx_path.exists() or (not spm_path.exists() and not tok_path.exists()):
             raise FileNotFoundError(
                 f"Chưa có model E5 ONNX tại {model_dir}. "
-                "Hãy tải model_qint8_avx512_vnni.onnx và tokenizer.json từ "
-                "https://huggingface.co/intfloat/multilingual-e5-small/tree/main/onnx "
+                "Hãy tải model_qint8_avx512_vnni.onnx và sentencepiece.bpe.model (hoặc tokenizer.json) từ "
+                "https://huggingface.co/intfloat/multilingual-e5-small/tree/main "
                 "(hoặc đặt EMBED_MODE=bm25 để chỉ chạy từ khóa)."
             )
 
-        self.tokenizer = Tokenizer.from_file(str(tok_path))
-        self.tokenizer.enable_truncation(max_length=256)
-        self.tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
+        self._sp_backend: _SentencePieceBackend | None = None
+        self.tokenizer = None
+        if spm_path.exists():
+            try:
+                self._sp_backend = _SentencePieceBackend(spm_path, max_length=MAX_LENGTH)
+            except ImportError:
+                self._sp_backend = None
+
+        if self._sp_backend is None:
+            from tokenizers import Tokenizer
+
+            if not tok_path.exists():
+                raise FileNotFoundError(
+                    f"Cần cài sentencepiece để đọc {spm_path.name} hoặc cung cấp {tok_path.name}."
+                )
+            self.tokenizer = Tokenizer.from_file(str(tok_path))
+            self.tokenizer.enable_truncation(max_length=MAX_LENGTH)
+            self.tokenizer.enable_padding(pad_id=1, pad_token="<pad>")
 
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 1
         opts.inter_op_num_threads = 1
         opts.enable_cpu_mem_arena = False
         opts.enable_mem_pattern = False
+        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+        opts.add_session_config_entry("session.disable_prepacking", "1")
 
         self.session = ort.InferenceSession(
             str(onnx_path),
@@ -57,11 +108,15 @@ class E5OnnxEmbedder:
             providers=["CPUExecutionProvider"],
         )
         self.input_names = {inp.name for inp in self.session.get_inputs()}
+        gc.collect()
 
     def _encode_batch(self, texts: list[str]) -> np.ndarray:
-        encs = self.tokenizer.encode_batch(texts)
-        input_ids = np.array([e.ids for e in encs], dtype=np.int64)
-        attn_mask = np.array([e.attention_mask for e in encs], dtype=np.int64)
+        if self._sp_backend is not None:
+            input_ids, attn_mask = self._sp_backend.encode_batch(texts)
+        else:
+            encs = self.tokenizer.encode_batch(texts)
+            input_ids = np.array([e.ids for e in encs], dtype=np.int64)
+            attn_mask = np.array([e.attention_mask for e in encs], dtype=np.int64)
 
         feed: dict[str, np.ndarray] = {
             "input_ids": input_ids,
