@@ -1,0 +1,30 @@
+{"q": "họ trực khuẩn đường ruột Enterobacteriaceae", "expect": ["b3-d01:2"]}
+{"q": "truc khuan duong ruot Enterobacteriaceae", "expect": ["b3-d01:2"]}
+{"q": "phản ứng Methyl Red MR và Voges-Proskauer VP", "expect": ["b3-d01:11"]}
+{"q": "trực khuẩn thuộc họ Pseudomonadaceae", "expect": ["b3-d02:2"]}
+{"q": "đặc điểm chung của xoắn thể", "expect": ["b3-d05:2", "b4-d06:2"]}
+{"q": "đặc điểm chung của bộ Spirochaeta", "expect": ["b3-d06:2", "b4-d07:2"]}
+{"q": "xoan khuan Spirochaeta", "expect": ["b3-d06:1", "b3-d06:2", "b4-d07:1", "b4-d07:2"]}
+{"q": "tụ cầu khuẩn và trúng độc thực phẩm", "expect": ["b3-d07:13", "b4-d08:13"]}
+{"q": "chi Bacillus trực khuẩn Gram dương hiếu khí sinh nha bào", "expect": ["b3-d08:2", "b4-d09:2"]}
+{"q": "chi Listeria và bệnh cảm nhiễm", "expect": ["b3-d09:2", "b4-d10:2"]}
+{"q": "bệnh cảm nhiễm Erysipelothrix", "expect": ["b3-d09:13", "b4-d10:13"]}
+{"q": "chi Corynebacterium", "expect": ["b3-d10:2", "b4-d11:2"]}
+{"q": "đặc điểm chung của bộ Mycoplasmatales", "expect": ["b3-d11:2", "b4-d12:2"]}
+{"q": "đặc điểm chung của bộ Rickettsiales", "expect": ["b3-d12:2", "b4-d13:2"]}
+{"q": "đặc điểm chung của bộ Chlamydiales", "expect": ["b3-d13:2"]}
+{"q": "Circovirus họ Circoviridae", "expect": ["b4-d01:2"]}
+{"q": "Parvovirus họ Parvoviridae", "expect": ["b4-d01:13"]}
+{"q": "Adenovirus họ Adenoviridae", "expect": ["b4-d02:2"]}
+{"q": "cấu trúc của virus có vỏ ngoài", "expect": ["b4-d03:2"]}
+{"q": "Hepadnavirus họ Hepadnaviridae", "expect": ["b4-d04:2"]}
+{"q": "virus có enzyme phiên ngược", "expect": ["b4-d04:1", "b4-d04:2"]}
+{"q": "họ Bornaviridae chi Orthobornavirus", "expect": ["b4-d05:13"]}
+{"q": "cách nấu phở bò ngon tại nhà", "expect": []}
+{"q": "giá vàng SJC hôm nay bao nhiêu", "expect": []}
+{"q": "thời tiết Hà Nội ngày mai có mưa không", "expect": []}
+{"q": "lịch thi đấu bóng đá ngoại hạng anh", "expect": []}
+{"q": "công thức làm bánh tiramisu ý", "expect": []}
+{"q": "cách giải phương trình bậc hai bằng delta", "expect": []}
+{"q": "hướng dẫn đầu tư chứng khoán cho người mới", "expect": []}
+{"q": "du lịch Đà Lạt nên đi đâu ăn gì", "expect": []}

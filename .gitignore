@@ -1,0 +1,11 @@
+cache/
+materials/
+models/
+.venv/
+.env
+__pycache__/
+*.pyc
+frontend/node_modules/
+frontend/dist/
+.DS_Store
+.pytest_cache/

@@ -1,0 +1,9 @@
+-r requirements-api.txt
+pymupdf
+python-pptx
+scikit-learn
+requests
+pillow
+pytesseract
+pytest
+httpx
