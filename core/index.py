@@ -13,8 +13,7 @@ from pathlib import Path
 import numpy as np
 from rank_bm25 import BM25Okapi
 
-from core.passages import split_words
-from core.summarizer import _split_sentences
+from core.passages import _split_sentences, split_words
 
 RRF_K = 60
 MIN_COVERAGE = 0.6
